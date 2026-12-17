@@ -1,0 +1,6 @@
+FROM va/atlascar2-percecao:latest
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ros-jazzy-novatel-oem7-driver python3-serial \
+    && rm -rf /var/lib/apt/lists/*
+COPY G7/outros/docker/oem7_driver.sh G7/outros/docker/oem7_overrides.yaml /usr/local/bin/
+RUN sed -i 's/\r$//' /usr/local/bin/oem7_* && chmod +x /usr/local/bin/oem7_driver.sh

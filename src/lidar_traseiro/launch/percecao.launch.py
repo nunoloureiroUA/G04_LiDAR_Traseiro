@@ -1,5 +1,5 @@
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction
 from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -7,8 +7,22 @@ from launch_ros.parameter_descriptions import ParameterValue
 PASTA = '/ws/src/lidar_traseiro/lidar_traseiro/'
 PARAMS = PASTA + 'params.yaml'
 
+def reproduzir(context):
+    gravacao = LaunchConfiguration('gravacao').perform(context)
+    compacto = gravacao.rstrip('/').endswith('_compacto')
+    topico = '/velodyne_packets' if compacto else '/velodyne_points'
+    processos = []
+    if compacto:
+        processos.append(ExecuteProcess(
+            cmd=['ros2', 'launch', 'velodyne_pointcloud',
+                 'velodyne_transform_node-VLP16-launch.py'], output='screen'))
+    processos.append(ExecuteProcess(
+        cmd=['ros2', 'bag', 'play', gravacao, '--topics', topico,
+             '--clock', '--loop', '--rate', '1.0'], output='screen'))
+    return processos
+
+
 def generate_launch_description():
-    gravacao = LaunchConfiguration('gravacao')
 
     descricao = ParameterValue(
         Command(['xacro ', '/ws/models/atlascar2_visual.urdf.xacro']), value_type=str)
@@ -31,8 +45,5 @@ def generate_launch_description():
                  '-p', 'use_sim_time:=true'],
             output='screen'),
 
-        ExecuteProcess(
-            cmd=['ros2', 'bag', 'play', gravacao, '--topics', '/velodyne_points',
-                 '--clock', '--loop', '--rate', '1.0'],
-            output='screen'),
+        OpaqueFunction(function=reproduzir),
     ])

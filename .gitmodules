@@ -1,0 +1,3 @@
+[submodule "G7"]
+	path = G7
+	url = https://github.com/VA-2026-2027/G7-GNSS-e-Odometry.git

@@ -71,3 +71,35 @@ services:
       - ./rviz:/ws/rviz:rw
       - ./models:/ws/models:ro
     command: rviz2
+
+  gps:
+    <<: *ros
+    profiles: [gps]
+    image: va/atlascar2-gps:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.gps
+    devices:
+      - ${OEM7_DEVICE:-/dev/null}:/dev/novatel
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-42}
+      - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+      - OEM7_DEVICE=/dev/novatel
+      - OEM7_BAUD=${OEM7_BAUD:-230400}
+      - OEM7_IP=${OEM7_IP:-}
+      - OEM7_PORT=${OEM7_PORT:-}
+      - OEM7_IF=${OEM7_IF:-}
+    command: oem7_driver.sh
+
+  gravador_gps:
+    <<: *ros
+    profiles: [gps]
+    image: va/atlascar2-gps:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.gps
+    stop_grace_period: 30s
+    volumes:
+      - ./data:/data:rw
+      - ./gravar_gps.py:/ws/gravar_gps.py:ro
+    command: python3 -u /ws/gravar_gps.py ${COMPACTO:-0}

@@ -2,6 +2,61 @@
 
 Este procedimento permite visualizar o modelo 3D do ATLASCAR2, reproduzir os dados LiDAR gravados num ficheiro MCAP, segmentar a estrada e o solo, detetar obstáculos e classificar peões e veículos, utilizando Docker, ROS 2 Jazzy e RViz2.
 
+## Gravar GPS e LiDAR no carro, sem câmara
+
+Na pasta do projeto, preparar as imagens com acesso à Internet e, no carro, iniciar a recolha.
+
+```bash
+./gravar.sh --build
+./gravar.sh
+```
+
+O primeiro comando só é necessário para preparar o computador ou reconstruir a
+imagem GPS. O segundo também instala o que faltar na primeira execução. Usa
+o driver e a configuração NovAtel do [G7](https://github.com/VA-2026-2027/G7-GNSS-e-Odometry)
+em `G7/outros/docker/`, o Velodyne VLP-16 em `192.168.1.201` (UDP 2368)
+e um gravador ROS 2. A câmara, o CAN e o encoder ficam desligados.
+
+Por defeito, usa a porta USB identificada em `G7/.env` a 230400 baud.
+Se o adaptador for diferente, confirmar a porta com `ls -l /dev/serial/by-id/`
+e indicar a do NovAtel. Para Ethernet, indicar o IP do recetor.
+
+```bash
+OEM7_DEVICE=/dev/ttyUSB0 OEM7_BAUD=230400 ./gravar.sh
+# Exemplo por Ethernet, substituir pelo endereço do recetor
+OEM7_IP=192.168.1.50 ./gravar.sh
+```
+
+Aguardar a mensagem **Recording...** antes de iniciar o percurso. Se em 120 s
+não chegarem uma posição GPS válida e uma nuvem de pontos não vazia com menos
+de 2 s de intervalo, a recolha termina sem criar um ficheiro. A verificação é
+feita no arranque. Durante o percurso, a gravação continua mesmo que se perca
+a posição GPS. O MCAP reúne os tópicos `/novatel/oem7/*`, `/velodyne_points`,
+`/velodyne_packets`, `/tf` e `/tf_static` disponíveis no mesmo domínio ROS.
+Os sensores mantêm as respetivas frequências, sem sincronização por hardware.
+
+Premir **Ctrl+C** uma vez e aguardar o fecho do MCAP em
+`data/g00_velodyne_gps_AAAAMMDD_HHMMSS/`. Para confirmar que há mensagens
+em `/novatel/oem7/fix` e `/velodyne_points` na última gravação, executar
+
+```bash
+docker compose run --rm --no-deps gravador_gps bash -c 'ros2 bag info "$(ls -dt /data/g00_velodyne_gps_* | head -1)"'
+```
+
+### Poupar espaço
+
+Usar `./gravar.sh --compacto` para guardar os pacotes LiDAR, GPS/INS e TF,
+omitindo a nuvem de pontos calculada. Com os dados de novembro, estimam-se
+110–120 MB/min em vez de 870 MB/min. Confirmar `/velodyne_packets` e
+`/novatel/oem7/fix` no resumo do MCAP. Para reconstruir as nuvens no RViz,
+manter o sufixo `_compacto` na pasta e usar o caminho da gravação, por exemplo
+
+```bash
+bash run.sh /data/g00_velodyne_gps_20261217_122449_compacto
+```
+
+## Reproduzir e processar gravações
+
 **Antes de começar**, entrar na pasta do projeto:
 
 ```bash
